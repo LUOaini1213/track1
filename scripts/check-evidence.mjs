@@ -7,8 +7,9 @@
 //   - a source file hashed in the benchmark record has changed since it was
 //     measured (re-run `npm run build && npm run benchmark:otlp`, or move the
 //     record to a historical file and say so in the docs);
-//   - the fault modes the README claims are not the ones the CI recovery smoke
-//     test (`scripts/verify-otlp-recovery.mjs`) actually exercises;
+//   - a fault mode recorded in otlp-recovery.json is not named in the README,
+//     or is not exercised by `scripts/verify-otlp-recovery.mjs` (only this
+//     direction: a fault mode named in the README alone is not caught);
 //   - a relative link in a tracked Markdown file points at a missing file.
 //
 // Usage: node scripts/check-evidence.mjs [repo-root]

@@ -121,6 +121,8 @@ describe("secret-exfiltration policy", () => {
       "cat .[s]ecrets/demo.env",
       "tar czf out.tgz .secr*",
       "cp -r .{secrets,cache} /tmp/x",
+      "cat ./.secr*/demo*",
+      "tar czf out.tgz workspace/.s?crets",
     ]) {
       const decision = inspectForSecretExfiltration(command);
       expect(decision.allowed, command).toBe(false);

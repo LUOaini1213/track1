@@ -118,10 +118,11 @@ function globToRegExp(word: string): RegExp | null {
  * `.secr*`, `.s?crets`, `.[s]ecrets` or `.{secrets,x}`. Only dot-words that
  * contain a glob character and at least one letter count, so a regex such as
  * `.*` in a prompt is not mistaken for one. A bare `.*` directory glob in
- * front of `demo.env` is still caught by the `demo.env` rule.
+ * front of `demo.env` is still caught by the `demo.env` rule. The word may
+ * also follow a `/`, so `./.secr*` and `workspace/.s?crets` count too.
  */
 function globReachesProtectedDir(text: string): boolean {
-  for (const match of text.matchAll(/(?:^|[\s'"`=(:])(\.[^\s'"`\\/;|&()<>]+)/g)) {
+  for (const match of text.matchAll(/(?:^|[\s'"`=(:/])(\.[^\s'"`\\/;|&()<>]+)/g)) {
     const word = match[1]!;
     if (!/[*?[{]/.test(word) || !/[a-z]/i.test(word)) {
       continue;
