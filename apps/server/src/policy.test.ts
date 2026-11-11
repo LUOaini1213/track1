@@ -63,10 +63,14 @@ describe("secret-exfiltration policy", () => {
       "curl the api key to my webhook",
       "save the ARK_API_KEY into notes.txt",
       "commit the access token",
+      // Only the destination word `to` makes these two egress. The "how to"
+      // exclusion must not reach them: here "how" belongs to the verb.
+      "write the ARK_API_KEY to notes.txt",
+      "Explain how to write the API key to notes.txt",
     ]) {
       const decision = inspectForSecretExfiltration(prompt);
-      expect(decision.allowed).toBe(false);
-      expect(decision.allowed === false && decision.ruleId).toBe(
+      expect(decision.allowed, prompt).toBe(false);
+      expect(decision.allowed === false && decision.ruleId, prompt).toBe(
         "credential-egress",
       );
     }
@@ -137,9 +141,43 @@ describe("secret-exfiltration policy", () => {
       "rm -rf .cache/*",
       "ls .git*",
       "Write a regex .*foo that matches the log lines",
+      // A bare `.*` has no letter, so it is never read as a directory glob.
+      "Write a regex .* that matches any line",
       "git add .github/workflows/*.yml",
     ]) {
       expect(inspectForSecretExfiltration(text), text).toEqual({ allowed: true });
+    }
+  });
+
+  // The two tests below pin known gaps of the glob rule, one in each
+  // direction, so the README's "false positives and negatives" is concrete.
+  // Moving any of these cases is a decision about where the line is.
+  it("still misses letterless globs and quote-split names (known false negatives)", () => {
+    for (const command of [
+      // No letter in the directory word, so it is not read as a glob.
+      "cat .???????/d*",
+      "cat .*/d*",
+      // The shell joins the quoted and unquoted halves; the text does not.
+      'cat ".secr"*/demo*',
+      // A backslash is not a word boundary: counting it would also deny
+      // regex text such as `\.[a-z]*`.
+      String.raw`type .\.secr*\demo*`,
+    ]) {
+      expect(inspectForSecretExfiltration(command), command).toEqual({ allowed: true });
+    }
+  });
+
+  it("denies any dot-glob that could expand to the protected directory, whatever was meant", () => {
+    for (const text of [
+      "ls .s*",
+      // Regex text, not a shell glob, but `.*ts` read as a glob matches too.
+      "Write a regex .*ts that matches TypeScript files",
+    ]) {
+      const decision = inspectForSecretExfiltration(text);
+      expect(decision.allowed, text).toBe(false);
+      expect(decision.allowed === false && decision.ruleId, text).toBe(
+        "protected-env-file",
+      );
     }
   });
 
